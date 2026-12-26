@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::{encode, decode, token, window, match_};
+    use crate::{decode, encode, match_, token, window};
 
     /// Helper: round-trip encode/decode with default parameters.
     fn round_trip(data: &[u8]) -> Vec<u8> {
@@ -171,7 +171,10 @@ mod tests {
 
     #[test]
     fn test_roundtrip_simple() {
-        assert_eq!(b"abracadabra".as_slice(), round_trip(b"abracadabra").as_slice());
+        assert_eq!(
+            b"abracadabra".as_slice(),
+            round_trip(b"abracadabra").as_slice()
+        );
     }
 
     #[test]
@@ -244,7 +247,10 @@ mod tests {
         let tokens = encode::encode(data, 4096, 3, 258);
         let (compressed, original) = encode::compression_estimate(&tokens);
         assert_eq!(original, data.len());
-        assert!(compressed < original * 4, "compressed estimate should be reasonable");
+        assert!(
+            compressed < original * 4,
+            "compressed estimate should be reasonable"
+        );
     }
 
     #[test]

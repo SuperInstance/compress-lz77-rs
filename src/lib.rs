@@ -25,12 +25,12 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+pub mod decode;
+pub mod encode;
 pub mod error;
-pub mod window;
 pub mod match_;
 pub mod token;
-pub mod encode;
-pub mod decode;
+pub mod window;
 
 pub use error::Lz77Error;
 pub use token::Token;
