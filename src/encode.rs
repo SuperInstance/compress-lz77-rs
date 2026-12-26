@@ -98,7 +98,7 @@ fn encode_with_strategy(
 /// estimate of the token stream size in bytes.
 pub fn compression_estimate(tokens: &[Token]) -> (usize, usize) {
     let original: usize = tokens.iter().map(|t| t.output_length()).sum();
-    // Rough estimate: 1 byte per literal, 4 bytes per reference
+    // As serialized: 2 bytes per literal, 4 per reference
     let compressed: usize = tokens
         .iter()
         .map(|t| if t.is_literal() { 2 } else { 4 })

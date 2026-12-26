@@ -38,6 +38,8 @@ pub fn find_longest_match(
     min_length: usize,
     max_length: usize,
 ) -> Option<MatchResult> {
+    // A match of length 0 would never move the encoder on.
+    let min_length = min_length.max(1);
     if window.is_exhausted() {
         return None;
     }
@@ -114,6 +116,8 @@ pub fn find_nearest_match(
     min_length: usize,
     max_length: usize,
 ) -> Option<MatchResult> {
+    // A match of length 0 would never move the encoder on.
+    let min_length = min_length.max(1);
     if window.is_exhausted() {
         return None;
     }

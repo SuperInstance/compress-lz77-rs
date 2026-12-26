@@ -1,31 +1,35 @@
 //! LZ77 decoding from token streams.
 
+use crate::error::Lz77Error;
 use crate::token::Token;
 
-/// Decode a token stream back into the original byte data.
+/// Output limit used by [`decode`]: 256 MiB.
+pub const DEFAULT_LIMIT: usize = 256 << 20;
+
+/// Decode a token stream back into the original byte data, up to
+/// [`DEFAULT_LIMIT`] bytes.
 ///
 /// Supports self-overlapping references (e.g., a reference with length > distance
 /// that produces runs like `AAAA`).
-///
-/// # Panics
-///
-/// Panics if a reference token has `distance > current_output_length`.
-pub fn decode(tokens: &[Token]) -> Vec<u8> {
+pub fn decode(tokens: &[Token]) -> Result<Vec<u8>, Lz77Error> {
+    decode_with_limit(tokens, DEFAULT_LIMIT)
+}
+
+/// Decode, failing if the output would be longer than `limit` bytes.
+pub fn decode_with_limit(tokens: &[Token], limit: usize) -> Result<Vec<u8>, Lz77Error> {
     let mut output = Vec::new();
 
     for token in tokens {
+        if token.output_length() > limit - output.len() {
+            return Err(Lz77Error::TooLong);
+        }
         match token {
-            Token::Literal(b) => {
-                output.push(*b);
-            }
+            Token::Literal(b) => output.push(*b),
             Token::Reference { length, distance } => {
+                if *distance == 0 || *distance > output.len() {
+                    return Err(Lz77Error::BadDistance);
+                }
                 let start = output.len() - *distance;
-                assert!(
-                    start <= output.len(),
-                    "distance {} exceeds output length {}",
-                    distance,
-                    output.len()
-                );
                 // Copy byte-by-byte to support self-overlapping references
                 for i in 0..*length {
                     let byte = output[start + i];
@@ -35,19 +39,16 @@ pub fn decode(tokens: &[Token]) -> Vec<u8> {
         }
     }
 
-    output
+    Ok(output)
 }
 
-/// Decode and verify that the output matches expected data.
-///
-/// Returns `Ok(output)` if decoding succeeds, `Err(output)` if the output
-/// doesn't match the expected data.
-pub fn decode_and_verify(tokens: &[Token], expected: &[u8]) -> Result<Vec<u8>, Vec<u8>> {
-    let output = decode(tokens);
+/// Decode and check that the output matches the expected data.
+pub fn decode_and_verify(tokens: &[Token], expected: &[u8]) -> Result<Vec<u8>, Lz77Error> {
+    let output = decode(tokens)?;
     if output == expected {
         Ok(output)
     } else {
-        Err(output)
+        Err(Lz77Error::Mismatch)
     }
 }
 
@@ -61,5 +62,7 @@ pub fn count_token_types(tokens: &[Token]) -> (usize, usize) {
 
 /// Calculate the total output length from a token stream without decoding.
 pub fn output_length(tokens: &[Token]) -> usize {
-    tokens.iter().map(|t| t.output_length()).sum()
+    tokens
+        .iter()
+        .fold(0usize, |n, t| n.saturating_add(t.output_length()))
 }
