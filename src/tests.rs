@@ -1,6 +1,7 @@
 //! Comprehensive test suite for compress-lz77-rs.
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use crate::{decode, encode, match_, token, window};
 
