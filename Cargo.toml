@@ -11,3 +11,4 @@ keywords = ["lz77", "compression", "sliding-window", "deflate", "lz"]
 categories = ["algorithms", "compression"]
 license = "MIT"
 exclude = ["AGENT.md", "memory/", "target/"]
+homepage = "https://github.com/SuperInstance/compress-lz77-rs"
