@@ -37,6 +37,22 @@ fn main() -> Result<(), Lz77Error> {
 
 See [CHANGELOG.md](CHANGELOG.md). Current release: see crates.io.
 
+## Installation
+
+```toml
+[dependencies]
+compress-lz77-rs = "0.2"
+```
+
+## Limitations
+
+This is a 0.x research-grade crate: the API may change between minor versions, and it has not been independently audited. Where results are numerical, they are computed in floating point with tolerances, so validate against your own references before relying on them in production.
+
+## Links
+
+- API docs: https://docs.rs/compress-lz77-rs
+- crates.io: https://crates.io/crates/compress-lz77-rs
+
 ## License
 
 MIT
