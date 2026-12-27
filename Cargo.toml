@@ -1,6 +1,6 @@
 [package]
 name = "compress-lz77-rs"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 authors = ["SuperInstance"]
 description = "LZ77 sliding window compression: match finding, lazy matching, length-distance token encoding and decoding in pure Rust."

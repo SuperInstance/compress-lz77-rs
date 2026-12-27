@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! # compress-lz77-rs
 //!
 //! A pure-Rust LZ77 sliding window compression library.
