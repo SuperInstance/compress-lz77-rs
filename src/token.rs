@@ -1,5 +1,7 @@
 //! Length-distance token representation for LZ77.
 
+use crate::error::Lz77Error;
+
 /// A single LZ77 token, representing either a literal byte or a back-reference.
 ///
 /// # Back-references
@@ -24,10 +26,9 @@ impl Token {
         Token::Literal(byte)
     }
 
-    /// Create a reference token.
-    pub fn reference(length: usize, distance: usize) -> Self {
-        assert!(distance > 0, "distance must be > 0");
-        Token::Reference { length, distance }
+    /// Create a reference token. `None` if `distance` is 0.
+    pub fn reference(length: usize, distance: usize) -> Option<Self> {
+        (distance > 0).then_some(Token::Reference { length, distance })
     }
 
     /// Whether this is a literal token.
@@ -71,8 +72,9 @@ impl Token {
 /// - Literal: `[0x00, byte]`
 /// - Reference: `[length_hi | 0x80, length_lo, distance_hi, distance_lo]`
 ///
-/// This uses 4 bytes per reference (supports length up to 65535, distance up to 65535).
-pub fn serialize_tokens(tokens: &[Token]) -> Vec<u8> {
+/// A reference takes 4 bytes: length up to [`MAX_LENGTH`], distance from 1 to
+/// [`MAX_DISTANCE`]. Anything else is an error.
+pub fn serialize_tokens(tokens: &[Token]) -> Result<Vec<u8>, Lz77Error> {
     let mut out = Vec::with_capacity(tokens.len() * 2);
     for token in tokens {
         match token {
@@ -81,6 +83,12 @@ pub fn serialize_tokens(tokens: &[Token]) -> Vec<u8> {
                 out.push(*b);
             }
             Token::Reference { length, distance } => {
+                if *distance == 0 {
+                    return Err(Lz77Error::BadDistance);
+                }
+                if *length > MAX_LENGTH || *distance > MAX_DISTANCE {
+                    return Err(Lz77Error::TooWide);
+                }
                 let len_hi = (*length >> 8) as u8;
                 let len_lo = (*length & 0xFF) as u8;
                 let dist_hi = (*distance >> 8) as u8;
@@ -92,8 +100,13 @@ pub fn serialize_tokens(tokens: &[Token]) -> Vec<u8> {
             }
         }
     }
-    out
+    Ok(out)
 }
+
+/// Longest length the serialized format holds (15 bits).
+pub const MAX_LENGTH: usize = 0x7FFF;
+/// Longest distance the serialized format holds (16 bits).
+pub const MAX_DISTANCE: usize = 0xFFFF;
 
 /// Deserialize tokens from the compact byte representation produced by
 /// [`serialize_tokens`].
@@ -105,6 +118,9 @@ pub fn deserialize_tokens(data: &[u8]) -> Option<Vec<Token>> {
     while i < data.len() {
         let header = data[i];
         if header & 0x80 == 0 {
+            if header != 0 {
+                return None;
+            }
             // Literal
             i += 1;
             if i >= data.len() {

@@ -7,7 +7,7 @@
 #[derive(Debug)]
 pub struct SlidingWindow {
     /// The full input data being encoded.
-    data: Vec<u8>,
+    data: std::sync::Arc<[u8]>,
     /// Current position in the data.
     position: usize,
     /// Maximum distance to look back.
@@ -23,7 +23,7 @@ impl SlidingWindow {
     /// * `max_distance` - Maximum lookback distance (window size).
     pub fn new(data: &[u8], max_distance: usize) -> Self {
         SlidingWindow {
-            data: data.to_vec(),
+            data: data.into(),
             position: 0,
             max_distance,
         }
@@ -31,7 +31,7 @@ impl SlidingWindow {
 
     /// Advance the position by `n` bytes.
     pub fn advance(&mut self, n: usize) {
-        self.position = (self.position + n).min(self.data.len());
+        self.position = self.position.saturating_add(n).min(self.data.len());
     }
 
     /// Current position in the data.
@@ -66,7 +66,7 @@ impl SlidingWindow {
 
     /// Get a slice of the lookahead buffer (bytes from current position).
     pub fn lookahead(&self, max_len: usize) -> &[u8] {
-        let end = (self.position + max_len).min(self.data.len());
+        let end = self.position.saturating_add(max_len).min(self.data.len());
         if self.position >= end {
             &[]
         } else {
@@ -107,7 +107,7 @@ impl SlidingWindow {
             return 0;
         }
 
-        let lookahead_end = (self.position + max_len).min(self.data.len());
+        let lookahead_end = self.position.saturating_add(max_len).min(self.data.len());
         let mut len = 0;
 
         // We compare byte by byte, allowing self-overlapping matches

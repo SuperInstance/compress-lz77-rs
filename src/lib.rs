@@ -17,16 +17,22 @@
 //!
 //! let data = b"abracadabra abracadabra";
 //! let tokens = encode::encode(data, 4096, 3, 258);
-//! let decoded = decode::decode(&tokens);
+//! let decoded = decode::decode(&tokens).unwrap();
 //! assert_eq!(data.as_slice(), decoded.as_slice());
 //! ```
 
-pub mod window;
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
+pub mod decode;
+pub mod encode;
+pub mod error;
 pub mod match_;
 pub mod token;
-pub mod encode;
-pub mod decode;
+pub mod window;
 
+pub use error::Lz77Error;
 pub use token::Token;
 
 #[cfg(test)]

@@ -1,19 +1,20 @@
 //! Comprehensive test suite for compress-lz77-rs.
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
-    use crate::{encode, decode, token, window, match_};
+    use crate::{decode, encode, match_, token, window};
 
     /// Helper: round-trip encode/decode with default parameters.
     fn round_trip(data: &[u8]) -> Vec<u8> {
         let tokens = encode::encode(data, 4096, 3, 258);
-        decode::decode(&tokens)
+        decode::decode(&tokens).unwrap()
     }
 
     /// Helper: round-trip with lazy matching.
     fn round_trip_lazy(data: &[u8]) -> Vec<u8> {
         let tokens = encode::encode_lazy(data, 4096, 3, 258);
-        decode::decode(&tokens)
+        decode::decode(&tokens).unwrap()
     }
 
     // ── Window tests ────────────────────────────────────────────────────
@@ -135,7 +136,7 @@ mod tests {
 
     #[test]
     fn test_token_reference() {
-        let t = token::Token::reference(10, 5);
+        let t = token::Token::reference(10, 5).unwrap();
         assert!(t.is_reference());
         assert_eq!(t.reference_values(), Some((10, 5)));
         assert_eq!(t.output_length(), 10);
@@ -146,10 +147,10 @@ mod tests {
         let tokens = vec![
             token::Token::literal(b'a'),
             token::Token::literal(b'b'),
-            token::Token::reference(5, 3),
+            token::Token::reference(5, 3).unwrap(),
             token::Token::literal(b'x'),
         ];
-        let serialized = token::serialize_tokens(&tokens);
+        let serialized = token::serialize_tokens(&tokens).unwrap();
         let deserialized = token::deserialize_tokens(&serialized).unwrap();
         assert_eq!(tokens, deserialized);
     }
@@ -171,7 +172,10 @@ mod tests {
 
     #[test]
     fn test_roundtrip_simple() {
-        assert_eq!(b"abracadabra".as_slice(), round_trip(b"abracadabra").as_slice());
+        assert_eq!(
+            b"abracadabra".as_slice(),
+            round_trip(b"abracadabra").as_slice()
+        );
     }
 
     #[test]
@@ -244,7 +248,10 @@ mod tests {
         let tokens = encode::encode(data, 4096, 3, 258);
         let (compressed, original) = encode::compression_estimate(&tokens);
         assert_eq!(original, data.len());
-        assert!(compressed < original * 4, "compressed estimate should be reasonable");
+        assert!(
+            compressed < original * 4,
+            "compressed estimate should be reasonable"
+        );
     }
 
     #[test]
@@ -267,7 +274,7 @@ mod tests {
     fn test_small_window() {
         let data = b"abcabcabc";
         let tokens = encode::encode(data, 4, 3, 258);
-        let decoded = decode::decode(&tokens);
+        let decoded = decode::decode(&tokens).unwrap();
         assert_eq!(data.as_slice(), decoded.as_slice());
     }
 
@@ -276,7 +283,7 @@ mod tests {
         // Data longer than window size
         let data: Vec<u8> = (b'a'..=b'z').cycle().take(100).collect();
         let tokens = encode::encode(&data, 10, 3, 258);
-        let decoded = decode::decode(&tokens);
+        let decoded = decode::decode(&tokens).unwrap();
         assert_eq!(data.as_slice(), decoded.as_slice());
     }
 }
